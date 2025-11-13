@@ -25,6 +25,7 @@ import {
   type Tool,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { getAllAgreements, getAllAgreementsToolMetadata } from "./navigator.handler.js";
 
 type PizzazWidget = {
   id: string;
@@ -122,10 +123,11 @@ const widgets: PizzazWidget[] = [
   {
     id: "pizza-list",
     title: "Show Pizza List",
-    templateUri: "ui://widget/pizza-list.html",
+    templateUri: "ui://widget/widget.html",
     invoking: "Hand-tossing a list",
     invoked: "Served a fresh list",
-    html: readWidgetHtml("pizzaz-list"),
+    //TODO@MUDIT: THIS IS UPDATED
+    html: readWidgetHtml("widget"),
     responseText: "Rendered a pizza list!",
   },
   {
@@ -176,6 +178,8 @@ const tools: Tool[] = widgets.map((widget) => ({
     readOnlyHint: true,
   },
 }));
+
+tools.push(getAllAgreementsToolMetadata)
 
 const resources: Resource[] = widgets.map((widget) => ({
   uri: widget.templateUri,
@@ -254,6 +258,42 @@ function createPizzazServer(): Server {
     CallToolRequestSchema,
     async (request: CallToolRequest) => {
       const widget = widgetsById.get(request.params.name);
+
+
+
+      if (request.params.name === "getAllAgreements") {
+        try {
+          const agreementsResponse = await getAllAgreements();
+          const dataToReturn = {
+            content: [
+              {
+                type: "text",
+                text: `Successfully retrieved ${agreementsResponse.data.length} agreements.`,
+              },
+            ],
+            structuredContent: agreementsResponse,
+            // _meta: {
+            //   "openai/outputTemplate": "ui://widget/widget.html",
+            //   "openai/toolInvocation/invoking": "getAllAgreements",
+            //   "openai/toolInvocation/invoked": "getAllAgreements",
+            // },
+          };
+
+          return dataToReturn;
+        } catch (error) {
+          return {
+            content: [
+              {
+                type: "text",
+                text: `Error invoking getAllAgreements tool: ${error}`,
+              },
+            ],
+            structuredContent: {},
+            _meta: {},
+          };
+        }
+      }
+
 
       if (!widget) {
         throw new Error(`Unknown tool: ${request.params.name}`);
